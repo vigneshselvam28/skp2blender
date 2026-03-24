@@ -32,9 +32,12 @@ Once installed and enabled, you can import Sketchup files (.skp) by:
 
 ## Compatibility
 The latest version of the importer is compatible with:
-- Blender 4.x
-- Python 3.11
+- Blender 4.x (Python 3.11) and Blender 5.1+ (Python 3.13)
 - Various versions of SketchUp files up to and including version 2025.1
+
+> **Blender 5.1 / Python 3.13 note:** Blender 5.1 bundles Python 3.13. The prebuilt `.so`
+> for Python 3.11 will fail with `_PyCode_New` missing symbol. Rebuild from source using
+> Cython 3.0+ (which no longer uses removed CPython internals) — see Build Info below.
 
 For older versions of Blender, check the specific release notes on the [releases page](https://github.com/martijnberger/pyslapi/releases).
 
@@ -65,25 +68,28 @@ As noted by Peter Kirkham in his August 2022 update:
 ## Build Info
 
 ### OSX Build
-1) Install Python3 from Python website (python.org)
-2) Install Cython from shell:
+
+#### Prerequisites
+1) Install the Python version matching your Blender:
+   - Blender 4.x → Python 3.11: `brew install python@3.11`
+   - Blender 5.1+ → Python 3.13: `brew install python@3.13`
+
+2) Install Cython 3.0+ (required for Python 3.12+; avoids removed `_PyCode_New` internal):
    ```
-   pip3 install Cython --install-option="--no-cython-compile"
+   pip3 install "Cython>=3.0"
    ```
-   (replace by pip if needed)
 
 3) Download Sketchup SDK https://extensions.sketchup.com/sketchup-sdk
 
 #### BUILD
 1) Copy LayOutAPI.framework and SketchUpAPI.framework from SDK directory to pyslapi
 
-2) Build OSX version
+2) Build the extension (substitute `python3.13` for Blender 5.1+):
    ```
-   uv venv 
    python3 setup.py build_ext --inplace
    ```
 
-3) Run the two last lines of setup script manually:
+3) Fix dynamic library paths (substitute `cpython-313` for Blender 5.1+):
    ```
    install_name_tool -change @rpath/SketchUpAPI.framework/Versions/Current/SketchUpAPI @loader_path/SketchUpAPI.framework/Versions/Current/SketchUpAPI sketchup.cpython-311-darwin.so
    install_name_tool -change @rpath/SketchUpAPI.framework/Versions/A/SketchUpAPI @loader_path/SketchUpAPI.framework/Versions/A/SketchUpAPI sketchup.cpython-311-darwin.so
@@ -94,9 +100,9 @@ As noted by Peter Kirkham in his August 2022 update:
 1) Copy the following files from pyslapi to SketchUp_Importer
   - LayOutAPI.framework
   - SketchUpAPI.framework
-  - sketchup.cpython-311-darwin
+  - sketchup.cpython-311-darwin.so (or sketchup.cpython-313-darwin.so for Blender 5.1+)
 
-2) Rename sketchup.cpython-311-darwin.so to sketchup.so
+2) Rename the `.so` to `sketchup.so`
 
 3) Look the addon in Blender and enable it
 
