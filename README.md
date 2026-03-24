@@ -1,8 +1,8 @@
 # skp2blender 🔄
 
-[![Blender](https://img.shields.io/badge/Blender-3.0+-orange.svg)](https://www.blender.org/)
+[![Blender](https://img.shields.io/badge/Blender-3.0%2B%20%7C%205.1-orange.svg)](https://www.blender.org/)
 [![SketchUp](https://img.shields.io/badge/SketchUp%20SDK-Latest-green.svg)](https://extensions.sketchup.com/sketchup-sdk)
-[![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](https://www.apple.com/macos/)
 
 > Python bindings for the official SketchUp API and an importer for Blender. Seamlessly transfer your SketchUp models to Blender.
@@ -18,10 +18,14 @@
 
 ## 📥 Download Prebuilt Add-ons
 
-Download the appropriate version for your Mac:
+### Blender 3.x / 4.x (Python 3.11)
 
 - [**macOS (Intel)**](https://github.com/prongbang/skp2blender/raw/master/add-ons/sketchup-importer-0.23.2-macos-intel.zip)
 - [**macOS (Apple Silicon)**](https://github.com/prongbang/skp2blender/raw/master/add-ons/sketchup-importer-0.23.2-macos-arch64.zip)
+
+### Blender 5.1+ (Python 3.13)
+
+- [**macOS (Apple Silicon)**](https://github.com/prongbang/skp2blender/raw/master/add-ons/sketchup-importer-0.23.2-blender5.1-macos-arm64.zip)
 
 ## 🚀 Quick Installation
 
@@ -34,7 +38,9 @@ Download the appropriate version for your Mac:
 
 ## 🛠️ Build from Source
 
-### Prerequisites
+### Blender 3.x / 4.x (Python 3.11)
+
+#### Prerequisites
 
 1. **Python 3.11**
    ```shell
@@ -43,25 +49,24 @@ Download the appropriate version for your Mac:
 
 2. **Cython**
    ```shell
-   pip3 install Cython --install-option="--no-cython-compile"
+   pip3.11 install "Cython>=3.0"
    ```
 
 3. **SketchUp SDK**
    - Download from [SketchUp SDK](https://extensions.sketchup.com/sketchup-sdk)
 
-### Build Process
+#### Build Process
 
 1. **Prepare SDK Files**
    ```shell
    # Copy SDK frameworks to skp2blender directory
-   cp -R /path/to/SDK/LayOutAPI.framework ./skp2blender/
-   cp -R /path/to/SDK/SketchUpAPI.framework ./skp2blender/
+   cp -R /path/to/SDK/LayOutAPI.framework .
+   cp -R /path/to/SDK/SketchUpAPI.framework .
    ```
 
 2. **Build Python Extension**
    ```shell
-   cd skp2blender
-   python3 setup.py build_ext --inplace
+   python3.11 setup.py build_ext --inplace
    ```
 
 3. **Fix Dynamic Library Paths**
@@ -69,34 +74,85 @@ Download the appropriate version for your Mac:
    install_name_tool -change @rpath/SketchUpAPI.framework/Versions/Current/SketchUpAPI \
      @loader_path/SketchUpAPI.framework/Versions/Current/SketchUpAPI \
      sketchup.cpython-311-darwin.so
-   
+
    install_name_tool -change @rpath/SketchUpAPI.framework/Versions/A/SketchUpAPI \
      @loader_path/SketchUpAPI.framework/Versions/A/SketchUpAPI \
      sketchup.cpython-311-darwin.so
    ```
 
-### Package the Add-on
+#### Package the Add-on
 
-1. **Prepare Add-on Directory**
+```shell
+cp -R LayOutAPI.framework sketchup-importer-macos/
+cp -R SketchUpAPI.framework sketchup-importer-macos/
+cp sketchup.cpython-311-darwin.so sketchup-importer-macos/sketchup.so
+cd sketchup-importer-macos && zip -r ../add-ons/sketchup-importer-0.23.2-macos.zip .
+```
+
+---
+
+### Blender 5.1+ (Python 3.13)
+
+Blender 5.1 bundles Python 3.13. The prebuilt `.so` for Python 3.11 will fail
+with a missing `_PyCode_New` symbol. You must rebuild from source using
+Cython 3.0+ (which no longer uses removed CPython internals).
+
+#### Prerequisites
+
+1. **Python 3.13**
    ```shell
-   mkdir -p sketchup-importer-macos
+   brew install python@3.13
    ```
 
-2. **Copy Required Files**
+2. **Cython 3.0+** (must be 3.x — avoids removed CPython internals)
    ```shell
-   # Copy frameworks
-   cp -R LayOutAPI.framework sketchup-importer-macos/
-   cp -R SketchUpAPI.framework sketchup-importer-macos/
-   
-   # Copy compiled extension
-   cp sketchup.cpython-311-darwin.so sketchup-importer-macos/sketchup.so
+   pip3.13 install "Cython>=3.0"
    ```
 
-3. **Create ZIP Archive**
+3. **setuptools**
    ```shell
-   cd sketchup-importer-macos
-   zip -r ../sketchup-importer-0.23.2-macos.zip .
+   pip3.13 install setuptools
    ```
+
+4. **SketchUp SDK** — download from [SketchUp SDK](https://extensions.sketchup.com/sketchup-sdk)
+   and copy the frameworks:
+   ```shell
+   cp -R /path/to/SDK/LayOutAPI.framework .
+   cp -R /path/to/SDK/SketchUpAPI.framework .
+   ```
+
+#### Build Python Extension
+
+```shell
+python3.13 setup.py build_ext --inplace
+```
+
+#### Fix Dynamic Library Paths
+
+```shell
+install_name_tool -change @rpath/SketchUpAPI.framework/Versions/Current/SketchUpAPI \
+  @loader_path/SketchUpAPI.framework/Versions/Current/SketchUpAPI \
+  sketchup.cpython-313-darwin.so
+
+install_name_tool -change @rpath/SketchUpAPI.framework/Versions/A/SketchUpAPI \
+  @loader_path/SketchUpAPI.framework/Versions/A/SketchUpAPI \
+  sketchup.cpython-313-darwin.so
+```
+
+#### Remove macOS Quarantine (if downloaded from the internet)
+
+```shell
+xattr -dr com.apple.quarantine sketchup-importer-macos/
+```
+
+#### Package the Add-on
+
+```shell
+cp -R LayOutAPI.framework sketchup-importer-macos/
+cp -R SketchUpAPI.framework sketchup-importer-macos/
+cp sketchup.cpython-313-darwin.so sketchup-importer-macos/sketchup.so
+cd sketchup-importer-macos && zip -r ../add-ons/sketchup-importer-0.23.2-blender5.1-macos-arm64.zip .
+```
 
 ## 📚 Usage
 
@@ -123,11 +179,16 @@ After installation, you can import SketchUp files in Blender:
    - Check that the add-on is properly enabled in Blender preferences
 
 2. **Build Failures**
-   - Verify Python version matches (3.11)
+   - Verify Python version matches your Blender's bundled Python (3.11 for Blender 3.x/4.x, 3.13 for Blender 5.1+)
    - Ensure SketchUp SDK is properly downloaded and extracted
    - Check that all prerequisites are installed
+   - For Python 3.12+, use Cython 3.0+ and `setuptools` (the `distutils` module was removed)
 
-3. **Runtime Errors**
+3. **`_PyCode_New` symbol not found (Blender 5.1+)**
+   - The prebuilt `.so` was compiled against Python 3.11; it is incompatible with Blender 5.1's Python 3.13
+   - Rebuild from source following the **Blender 5.1+ (Python 3.13)** instructions above
+
+4. **Runtime Errors**
    - Make sure all framework files are in the correct location
    - Verify dynamic library paths are correctly set
 
